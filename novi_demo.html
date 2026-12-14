@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Novi — социальная сеть</title>
+<script>
+try { document.documentElement.setAttribute('data-theme', localStorage.getItem('novi_theme') || 'light'); } catch(e){}
+</script>
+<style>
+:root, [data-theme="light"]{
+  --bg:#fafafa;--card:#fff;--border:#dbdbdb;--text:#262626;--muted:#737373;
+  --accent:#0095f6;--danger:#ed4956;--ok:#2ecc71;
+  --input-bg:#efefef;--input-hover:#e4e4e4;
+  --hover:rgba(0,0,0,.04);--overlay:rgba(0,0,0,.5);
+  --header-bg:rgba(250,250,250,.92);
+  --grad:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);
+}
+[data-theme="dark"]{
+  --bg:#000;--card:#161616;--border:#2a2a2a;--text:#f5f5f5;--muted:#8e8e8e;
+  --accent:#0095f6;--danger:#ff4d4d;--ok:#4ade80;
+  --input-bg:#1c1c1c;--input-hover:#242424;
+  --hover:rgba(255,255,255,.03);--overlay:rgba(0,0,0,.8);
+  --header-bg:rgba(0,0,0,.9);
+  --grad:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+input,textarea{font:inherit;color:inherit;background:none;border:none;outline:none}
+img{display:block;max-width:100%}
+.avatar{border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:700;flex-shrink:0;overflow:hidden;user-select:none}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.avatar-wrap{position:relative;display:inline-flex}
+.online-dot{position:absolute;bottom:0;right:0;width:25%;height:25%;min-width:9px;min-height:9px;max-width:14px;max-height:14px;background:#4ade80;border-radius:50%;box-shadow:0 0 0 2px var(--card)}
+
+#app-header{position:sticky;top:0;z-index:50;background:var(--bg)}
+.header{background:var(--header-bg);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.header-inner{max-width:975px;margin:0 auto;height:60px;padding:0 16px;display:flex;align-items:center;gap:12px}
+.logo{font-size:22px;font-weight:800;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;cursor:pointer;flex-shrink:0}
+.search{flex:1;max-width:280px;background:var(--input-bg);border-radius:8px;padding:8px 12px;display:flex;align-items:center;gap:8px;min-width:0}
+.search input{flex:1;font-size:14px;min-width:0}
+.search svg{color:var(--muted);flex-shrink:0}
+.header-actions{margin-left:auto;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;color:var(--text);transition:opacity .2s;position:relative;padding:0}
+.icon-btn:hover{opacity:.7}
+.create-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;background:var(--input-bg);border-radius:8px;font-size:13px;font-weight:600}
+.create-btn:hover{background:var(--input-hover)}
+.notif-badge{position:absolute;top:-2px;right:-4px;background:var(--danger);color:#fff;font-size:10px;font-weight:700;min-width:16px;height:16px;border-radius:8px;padding:0 4px;display:none;align-items:center;justify-content:center;line-height:1;box-shadow:0 0 0 2px var(--header-bg)}
+.tabs-wrapper{background:var(--bg);border-bottom:1px solid var(--border)}
+.tabs-bar{max-width:975px;margin:0 auto;padding:0 16px;display:flex;gap:24px}
+.tab{padding:12px 0;font-size:14px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer;transition:color .15s}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--text);border-bottom-color:var(--text)}
+@media(max-width:900px){.search{max-width:none}}
+@media(max-width:600px){.create-label{display:none}.create-btn{padding:8px}.logo{font-size:20px}}
+
+.main{max-width:975px;margin:0 auto;padding:24px 16px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px;align-items:start}
+@media(max-width:900px){.main{grid-template-columns:1fr;padding:16px}.sidebar{display:none}}
+
+.post{background:var(--card);border:1px solid var(--border);border-radius:12px;margin-bottom:24px;overflow:hidden}
+.post-header{display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer;transition:background .15s}
+.post-header:hover{background:var(--hover)}
+.post-header .name{font-weight:600;font-size:14px;display:flex;align-items:center}
+.post-header .time{font-size:12px;color:var(--muted);margin-top:2px}
+.post-image-wrap{width:100%;aspect-ratio:1/1;background:var(--input-bg);position:relative;overflow:hidden}
+.post-image{width:100%;height:100%;object-fit:cover}
+.post-actions{display:flex;gap:16px;padding:12px 16px 4px;align-items:center}
+.liked{color:#ff3040}
+.saved{color:#ffb800}
+.post-body{padding:0 16px 16px}
+.post-likes{font-weight:600;font-size:14px;margin-bottom:8px}
+.post-text{font-size:14px;line-height:1.5;word-wrap:break-word}
+.post-text b{font-weight:600;margin-right:6px}
+.hashtag{color:var(--accent);font-weight:500;cursor:pointer}
+.hashtag:hover{text-decoration:underline}
+.verified-badge{display:inline-flex;margin-left:4px;width:14px;height:14px;flex-shrink:0}
+.verified-badge svg{width:100%;height:100%}
+.heart-burst{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;animation:heartBurst .9s ease-out forwards}
+@keyframes heartBurst{0%{transform:translate(-50%,-50%) scale(0);opacity:0}20%{transform:translate(-50%,-50%) scale(1.35);opacity:1}100%{transform:translate(-50%,-50%) scale(1.5);opacity:0}}
+.comments-wrapper{border-top:1px solid var(--border);margin-top:12px;padding-top:12px;margin-bottom:12px}
+.comments{display:flex;flex-direction:column;gap:8px}
+.comment{font-size:14px;line-height:1.4;word-wrap:break-word}
+.comment b{font-weight:600;margin-right:6px}
+.comment-form{display:flex;gap:8px;margin-top:8px;padding-top:10px;border-top:1px solid var(--border);align-items:center}
+.comment-form input{flex:1;font-size:14px;padding:4px 0}
+.comment-form button{color:var(--accent);font-weight:600;font-size:14px;opacity:.4}
+.comment-form button.active{opacity:1}
+
+.sidebar{position:sticky;top:124px}
+.user-card{display:flex;align-items:center;gap:12px;padding:8px;margin:0 -8px 20px;cursor:pointer;border-radius:8px}
+.user-card:hover{background:var(--hover)}
+.user-card .name{font-weight:600;font-size:14px;display:flex;align-items:center}
+.user-card .handle{font-size:13px;color:var(--muted);margin-top:2px}
+.suggest-title{font-size:14px;color:var(--muted);font-weight:600;margin-bottom:8px}
+.suggest-item{display:flex;align-items:center;gap:12px;padding:8px 0;cursor:pointer}
+.suggest-item .info{flex:1;min-width:0}
+.suggest-item .info .name{font-size:14px;font-weight:600;display:flex;align-items:center}
+.suggest-item .info .handle{font-size:12px;color:var(--muted)}
+.follow-btn{color:var(--accent);font-size:13px;font-weight:600}
+.follow-btn.following{color:var(--muted)}
+
+.modal-overlay{position:fixed;inset:0;background:var(--overlay);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:16px;width:100%;max-width:480px;max-height:90vh;overflow:auto}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:16px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--card);z-index:1}
+.modal-header h3{font-size:16px}
+.modal-body{padding:16px}
+.modal textarea{width:100%;min-height:120px;font-size:15px;font-family:inherit;resize:vertical}
+.modal input[type=url]{width:100%;background:var(--input-bg);border-radius:8px;padding:10px 12px;font-size:14px;margin-top:12px;color:var(--text)}
+.btn{background:var(--accent);color:#fff;font-weight:600;padding:10px 20px;border-radius:8px;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{opacity:.85}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-secondary{background:transparent;color:var(--text);border:1px solid var(--border)}
+
+.notif-panel{position:fixed;top:70px;right:16px;width:380px;max-width:calc(100vw - 32px);max-height:520px;background:var(--card);border:1px solid var(--border);border-radius:12px;box-shadow:0 12px 48px rgba(0,0,0,.3);z-index:90;overflow:hidden;display:flex;flex-direction:column}
+.notif-header{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.notif-header h3{font-size:15px}
+.mark-read-btn{color:var(--accent);font-size:13px;font-weight:600}
+.notif-list{overflow-y:auto;flex:1}
+.notif-item{display:flex;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border);cursor:pointer}
+.notif-item:hover{background:var(--hover)}
+.notif-item.unread{background:rgba(0,149,246,.06)}
+.notif-item .notif-text{flex:1;font-size:13px;line-height:1.4}
+.notif-item .notif-text b{font-weight:600}
+.notif-item .notif-time{font-size:11px;color:var(--muted);margin-top:3px}
+.notif-empty{padding:40px 16px;text-align:center;color:var(--muted);font-size:14px}
+
+.login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(ellipse at 25% 15%,#232346 0%,transparent 55%),radial-gradient(ellipse at 80% 90%,#2a1a3e 0%,transparent 50%),linear-gradient(160deg,#0d0d1a 0%,#050508 60%,#000 100%)}
+.login-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:36px 28px;width:100%;max-width:380px;text-align:center;box-shadow:0 24px 64px rgba(0,0,0,.65)}
+[data-theme="dark"] .login-card{background:#1e1e1e;border-color:#333}
+.login-logo{font-size:42px;font-weight:800;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:8px;letter-spacing:-1px}
+.login p{color:var(--muted);font-size:14px;margin-bottom:24px}
+.login input{width:100%;background:var(--input-bg);border-radius:8px;padding:12px 14px;font-size:14px;text-align:center;margin-bottom:12px;color:var(--text)}
+.login input:focus{background:var(--input-hover)}
+.auth-error{display:none;color:#fff;background:#d62828;font-size:13px;padding:10px 12px;border-radius:8px;margin-bottom:12px;line-height:1.4}
+.auth-error.show{display:block}
+.switch-mode{margin-top:20px;font-size:13px;color:var(--muted)}
+.link-btn{color:var(--accent);font-weight:600;font-size:13px}
+.link-btn:hover{opacity:.85}
+
+.profile-page{padding:24px 16px 60px}
+.profile-container{max-width:935px;margin:0 auto}
+.profile-top{display:flex;gap:48px;align-items:flex-start;margin-bottom:24px}
+.profile-info{flex:1;min-width:0}
+.profile-name-row{display:flex;align-items:center;gap:16px;margin-bottom:6px;flex-wrap:wrap}
+.profile-name{font-size:24px;font-weight:600;display:flex;align-items:center}
+.profile-username{font-size:15px;color:var(--muted);margin-bottom:18px}
+.profile-stats{display:flex;gap:32px;margin-bottom:16px;font-size:14px;flex-wrap:wrap}
+.profile-stats b{font-weight:600;margin-right:4px}
+.profile-bio{font-size:14px;line-height:1.5;white-space:pre-wrap;max-width:480px}
+.profile-tabs{display:flex;justify-content:center;border-top:1px solid var(--border);margin-top:8px;margin-bottom:20px}
+.profile-tab{padding:14px 20px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);border-top:1px solid transparent;margin-top:-1px;display:inline-flex;align-items:center;gap:6px}
+.profile-tab.active{color:var(--text);border-top-color:var(--text)}
+.profile-tab svg{width:14px;height:14px}
+.profile-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.profile-post{aspect-ratio:1;background:var(--input-bg);border-radius:4px;overflow:hidden;position:relative}
+.profile-post-text{padding:12px;font-size:12px;color:var(--muted);line-height:1.4;overflow:hidden;height:100%}
+.profile-empty{grid-column:1/-1;padding:48px 16px;text-align:center;color:var(--muted);font-size:14px}
+.profile-about{max-width:520px;margin:0 auto;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:8px 20px}
+.profile-about-row{display:flex;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--border);font-size:14px;gap:16px}
+.profile-about-row:last-child{border-bottom:none}
+.profile-about-row .label{color:var(--muted)}
+.unsave-btn{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:flex;align-items:center;justify-content:center;z-index:2}
+@media(max-width:600px){.profile-top{flex-direction:column;text-align:center;align-items:center}.profile-name-row,.profile-stats{justify-content:center}.profile-info{text-align:center;width:100%}.profile-bio{margin:0 auto}}
+
+.settings-page{padding:24px 16px 60px}
+.settings-container{max-width:600px;margin:0 auto}
+.back-btn{color:var(--muted);font-size:14px;margin-bottom:20px;display:inline-flex;align-items:center;gap:6px}
+.settings-page h1{font-size:24px;margin-bottom:24px}
+.settings-section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:16px}
+.settings-section h2{font-size:16px;margin-bottom:16px}
+.settings-section label{display:block;font-size:11px;color:var(--muted);margin-bottom:6px;font-weight:700;text-transform:uppercase;letter-spacing:.6px}
+.settings-section input,.settings-section textarea{width:100%;background:var(--input-bg);border-radius:8px;padding:10px 12px;font-size:14px;margin-bottom:12px;font-family:inherit;resize:vertical;color:var(--text)}
+.settings-section input:focus,.settings-section textarea:focus{background:var(--input-hover)}
+.save-msg{font-size:13px;margin-top:8px;display:none}
+.save-msg.show{display:block}
+.save-msg.ok{color:var(--ok)}
+.save-msg.err{color:var(--danger)}
+.theme-switch{display:flex;gap:8px}
+.theme-option{flex:1;padding:12px 10px;border:1px solid var(--border);border-radius:10px;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--text)}
+.theme-option.active{border-color:var(--accent);background:rgba(0,149,246,.1);color:var(--accent);font-weight:600}
+.theme-option svg{width:16px;height:16px}
+.avatar-settings{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.avatar-preview{border-radius:50%;overflow:hidden;box-shadow:0 0 0 1px var(--border)}
+.avatar-actions{display:flex;flex-direction:column;gap:8px;flex:1;min-width:160px}
+.avatar-hint{font-size:12px;color:var(--muted);line-height:1.4;margin-top:4px}
+
+.upload-divider{display:flex;align-items:center;gap:12px;margin:14px 0 10px;color:var(--muted);font-size:12px}
+.upload-divider::before,.upload-divider::after{content:'';flex:1;height:1px;background:var(--border)}
+.post-image-preview{margin-top:12px;border-radius:8px;overflow:hidden;position:relative;max-height:220px}
+.post-image-preview img{width:100%;max-height:220px;object-fit:cover}
+.preview-remove{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.65);color:#fff;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+
+.empty{text-align:center;padding:48px 16px;color:var(--muted);font-size:14px;line-height:1.6}
+.empty-emoji{font-size:40px;margin-bottom:12px;opacity:.5}
+.active-tag-bar{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between}
+.tag-chip{background:var(--accent);color:#fff;padding:6px 12px;border-radius:16px;font-size:13px;font-weight:600}
+.clear-tag{color:var(--muted);font-size:13px}
+.search-section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:8px 16px;margin-bottom:24px}
+.search-section-title{font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.6px;padding:10px 0 6px}
+.search-user{display:flex;align-items:center;gap:12px;padding:10px 8px;border-top:1px solid var(--border);cursor:pointer;border-radius:8px;margin:0 -8px}
+.search-user:hover{background:var(--hover)}
+.search-user:first-of-type{border-top:none}
+.search-user .info{flex:1;min-width:0}
+.search-user .info .name{font-size:14px;font-weight:600;display:flex;align-items:center}
+.search-user .info .handle{font-size:12px;color:var(--muted)}
+.follow-strip-title{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px;padding-left:16px}
+.follow-strip{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 16px;display:flex;gap:14px;overflow-x:auto;margin-bottom:24px;scrollbar-width:none;align-items:flex-start}
+.follow-strip::-webkit-scrollbar{display:none}
+.follow-chip{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;flex-shrink:0;width:70px}
+.follow-chip .name{font-size:12px;color:var(--muted);max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spinner{padding:32px;text-align:center;color:var(--muted)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const app = document.getElementById('app');
+const RESERVED = ['anna_s','maxvol','olga_k','dima_o','kira_l'];
+
+// ===== API =====
+async function api(path, opts = {}) {
+  const res = await fetch('/api' + path, {
+    credentials: 'include',
+    headers: opts.body ? { 'Content-Type': 'application/json' } : {},
+    ...opts,
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: 'HTTP ' + res.status }));
+    throw new Error(err.error || 'Ошибка запроса');
+  }
+  return res.json();
+}
+
+// ===== State =====
+const state = {
+  user: null,
+  posts: [],
+  searchUsers: [],
+  currentTab: 'feed',
+  search: '',
+  activeTag: null,
+  profileTab: 'posts',
+  profileData: null,
+  notifications: [],
+  unread: 0,
+  theme: localStorage.getItem('novi_theme') || 'light',
+  authMode: 'login',
+  pendingImage: null,
+  followingUsers: [],
+  searchTimer: null,
+};
+
+// ===== Helpers =====
+function escapeHTML(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function gradientFor(name) {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 360;
+  return `linear-gradient(135deg,hsl(${h} 75% 55%),hsl(${(h + 60) % 360} 75% 45%))`;
+}
+function avatarHTML(name, size = 40, url = null) {
+  if (url) return `<span class="avatar" style="width:${size}px;height:${size}px"><img src="${escapeHTML(url)}" alt="" onerror="this.style.display='none'"></span>`;
+  const initials = name.split(/\s+/).map(w => w[0] || '').slice(0, 2).join('').toUpperCase();
+  return `<span class="avatar" style="width:${size}px;height:${size}px;background:${gradientFor(name)};font-size:${Math.round(size * 0.38)}px">${initials}</span>`;
+}
+function avatarWithStatus(name, size, url, online) {
+  const base = avatarHTML(name, size, url);
+  return online ? `<span class="avatar-wrap">${base}<span class="online-dot"></span></span>` : base;
+}
+function verifiedBadge(verified) {
+  if (!verified) return '';
+  return `<span class="verified-badge" title="Подтверждённый"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="var(--accent)"/><path d="M7 12l3 3 7-7" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
+}
+function nameWithBadge(name, verified) {
+  return escapeHTML(name) + verifiedBadge(verified);
+}
+function timeAgo(ts) {
+  const s = Math.floor((Date.now() - ts) / 1000);
+  if (s < 60) return 'только что';
+  const m = Math.floor(s / 60); if (m < 60) return m + ' мин назад';
+  const h = Math.floor(m / 60); if (h < 24) return h + ' ч назад';
+  const d = Math.floor(h / 24); if (d < 7) return d + ' дн назад';
+  return new Date(ts).toLocaleDateString('ru-RU');
+}
+function pluralLikes(n) {
+  const m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return 'отметка «Нравится»';
+  if ([2, 3, 4].includes(m10) && ![12, 13, 14].includes(m100)) return 'отметки «Нравится»';
+  return 'отметок «Нравится»';
+}
+function parseTextWithTags(text) {
+  if (!text) return '';
+  return escapeHTML(text).replace(/(^|\s)(#[a-zA-Zа-яА-ЯёЁ0-9_]+)/g, (m, sp, tag) => {
+    const clean = tag.slice(1).toLowerCase();
+    return `${sp}<span class="hashtag" onclick="event.stopPropagation();goTag('${clean}')">${tag}</span>`;
+  });
+}
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', state.theme);
+  document.documentElement.style.colorScheme = state.theme;
+}
+function setTheme(t) {
+  state.theme = t;
+  localStorage.setItem('novi_theme', t);
+  applyTheme();
+  document.querySelectorAll('.theme-option').forEach(b => b.classList.toggle('active', b.dataset.theme === t));
+}
+
+// ===== Routing =====
+function parseRoute() {
+  const hash = location.hash.replace(/^#/, '') || '/';
+  if (hash.startsWith('/profile/')) return { name: 'profile', username: decodeURIComponent(hash.slice('/profile/'.length)) };
+  if (hash === '/settings') return { name: 'settings' };
+  return { name: 'feed' };
+}
+function nav(path) {
+  if (location.hash === '#' + path) { renderBody(); return; }
+  location.hash = path;
+  renderHeaderInto(document.getElementById('app-header'));
+  renderBody();
+  window.scrollTo(0, 0);
+}
+window.addEventListener('popstate', () => {
+  if (!state.user) return;
+  state.profileTab = 'posts';
+  renderHeaderInto(document.getElementById('app-header'));
+  renderBody();
+  window.scrollTo(0, 0);
+});
+function goHome() { state.search = ''; state.activeTag = null; state.currentTab = 'feed'; nav('/'); loadFeed(); }
+function goMyProfile() { state.profileTab = 'posts'; nav('/profile/' + encodeURIComponent(state.user.username)); }
+function goSettings() { nav('/settings'); }
+function goUser(u) { state.profileTab = 'posts'; nav('/profile/' + encodeURIComponent(u)); }
+function goTag(tag) { state.activeTag = tag; state.search = ''; state.currentTab = 'feed'; nav('/'); loadFeed(); }
+function clearTag() { state.activeTag = null; loadFeed(); }
+
+// ===== Auth =====
+function renderAuth() {
+  applyTheme();
+  const isLogin = state.authMode === 'login';
+  app.innerHTML = `
+    <div class="login">
+      <div class="login-card">
+        <div class="login-logo">Novi</div>
+        <p>${isLogin ? 'Войди в свой аккаунт' : 'Создай новый аккаунт'}</p>
+        <form id="authForm" onsubmit="return false;">
+          ${!isLogin ? `<input id="regName" placeholder="Имя" maxlength="30" autocomplete="name">` : ''}
+          <input id="authUsername" placeholder="Имя пользователя" maxlength="30" autocomplete="username">
+          <input id="authPassword" type="password" placeholder="Пароль" autocomplete="${isLogin ? 'current-password' : 'new-password'}">
+          <div id="authError" class="auth-error"></div>
+          <button class="btn" type="button" style="width:100%" onclick="handleAuth()">${isLogin ? 'Войти' : 'Зарегистрироваться'}</button>
+        </form>
+        <div class="switch-mode">
+          ${isLogin
+            ? `Нет аккаунта? <button class="link-btn" onclick="toggleAuthMode()">Зарегистрироваться</button>`
+            : `Уже есть аккаунт? <button class="link-btn" onclick="toggleAuthMode()">Войти</button>`}
+        </div>
+      </div>
+    </div>`;
+  document.getElementById('authUsername')?.focus();
+}
+function toggleAuthMode() { state.authMode = state.authMode === 'login' ? 'register' : 'login'; renderAuth(); }
+function showAuthError(msg) {
+  const el = document.getElementById('authError');
+  if (el) { el.textContent = msg; el.classList.add('show'); } else alert(msg);
+}
+async function handleAuth() {
+  const errEl = document.getElementById('authError');
+  if (errEl) { errEl.textContent = ''; errEl.classList.remove('show'); }
+  try {
+    const username = (document.getElementById('authUsername')?.value || '').trim().toLowerCase();
+    const password = document.getElementById('authPassword')?.value || '';
+    const body = { username, password };
+    let path = '/auth/login';
+    if (state.authMode === 'register') {
+      body.name = (document.getElementById('regName')?.value || '').trim();
+      path = '/auth/register';
+    }
+    const { user } = await api(path, { method: 'POST', body });
+    state.user = user;
+    state.search = ''; state.activeTag = null; state.currentTab = 'feed';
+    location.hash = '';
+    render();
+  } catch (e) {
+    showAuthError(e.message);
+  }
+}
+
+// ===== Main =====
+function render() {
+  applyTheme();
+  if (!state.user) { renderAuth(); return; }
+  app.innerHTML = `<div id="app-header"></div><div id="app-body"></div><div id="modal-root"></div>`;
+  renderHeaderInto(document.getElementById('app-header'));
+  renderBody();
+}
+function renderHeaderInto(el) {
+  if (!el) return;
+  const route = parseRoute();
+  el.innerHTML = renderHeader() + (route.name === 'feed' ? `<div class="tabs-wrapper">${renderTabs()}</div>` : '');
+  updateNotifBadge();
+}
+function renderHeader() {
+  if (!state.user) return '';
+  return `
+    <header class="header"><div class="header-inner">
+      <div class="logo" onclick="goHome()">Novi</div>
+      <div class="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input id="searchInput" placeholder="Поиск людей" value="${escapeHTML(state.search)}" oninput="onSearch(this.value)" autocomplete="off">
+      </div>
+      <div class="header-actions">
+        <button class="create-btn" onclick="openCreate()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          <span class="create-label">Новый пост</span>
+        </button>
+        <button class="icon-btn" data-notif-toggle onclick="openNotifications()">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span id="notif-badge" class="notif-badge">0</span>
+        </button>
+        <button class="icon-btn" onclick="goMyProfile()">
+          ${avatarHTML(state.user.name, 32, state.user.avatar)}
+        </button>
+      </div>
+    </div></header>`;
+}
+function renderTabs() {
+  return `<div class="tabs-bar">
+    <button class="tab ${state.currentTab === 'feed' ? 'active' : ''}" onclick="switchTab('feed')">Лента</button>
+    <button class="tab ${state.currentTab === 'following' ? 'active' : ''}" onclick="switchTab('following')">Подписки</button>
+  </div>`;
+}
+function switchTab(t) {
+  state.currentTab = t; state.activeTag = null;
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.textContent.toLowerCase().includes(t === 'feed' ? 'лента' : 'подписки')));
+  loadFeed();
+}
+
+function renderBody() {
+  const body = document.getElementById('app-body');
+  if (!body) return;
+  const route = parseRoute();
+  if (route.name === 'profile') loadProfile(route.username);
+  else if (route.name === 'settings') body.innerHTML = renderSettingsPage();
+  else { body.innerHTML = renderFeedBody(); loadFeed(); }
+}
+
+// ===== Feed =====
+function renderFeedBody() {
+  return `<div class="main">
+    <div class="content"><div id="feed" class="feed"><div class="spinner">Загрузка...</div></div></div>
+    <aside class="sidebar" id="sidebar"></aside>
+  </div>`;
+}
+async function loadFeed() {
+  const feed = document.getElementById('feed');
+  if (!feed) return;
+  feed.innerHTML = '<div class="spinner">Загрузка...</div>';
+  try {
+    const params = new URLSearchParams();
+    if (state.currentTab === 'following') params.set('following', '1');
+    if (state.search) params.set('q', state.search);
+    if (state.activeTag) params.set('tag', state.activeTag);
+    const { posts } = await api('/posts?' + params.toString());
+    state.posts = posts;
+    renderFeed();
+    loadSidebar();
+  } catch (e) {
+    feed.innerHTML = `<div class="empty">Ошибка: ${escapeHTML(e.message)}</div>`;
+  }
+}
+function renderFeed() {
+  const feed = document.getElementById('feed');
+  if (!feed) return;
+  let html = '';
+  if (state.activeTag) {
+    html += `<div class="active-tag-bar"><span class="tag-chip">#${escapeHTML(state.activeTag)}</span><button class="clear-tag" onclick="clearTag()">Сбросить ×</button></div>`;
+  }
+  if (state.searchUsers.length) {
+    html += `<div class="search-section"><div class="search-section-title">Аккаунты · ${state.searchUsers.length}</div>${state.searchUsers.map(renderSearchUser).join('')}</div>`;
+  }
+  if (state.posts.length) {
+    html += state.posts.map(renderPost).join('');
+  } else if (!state.search) {
+    html += `<div class="empty"><div class="empty-emoji">✨</div>${state.activeTag ? 'По этому тегу пока нет постов' : state.currentTab === 'following' ? 'Здесь появятся посты людей, на которых вы подписаны' : 'Пока нет постов — создайте первый!'}</div>`;
+  } else {
+    html += `<div class="empty"><div class="empty-emoji">🔍</div>Ничего не найдено</div>`;
+  }
+  feed.innerHTML = html;
+}
+function renderSearchUser(u) {
+  return `<div class="search-user" onclick="goUser('${escapeHTML(u.username)}')">
+    ${avatarWithStatus(u.name, 44, u.avatar, u.online)}
+    <div class="info">
+      <div class="name">${nameWithBadge(u.name, u.verified)}</div>
+      <div class="handle">@${escapeHTML(u.username)}</div>
+    </div>
+    <button class="follow-btn ${u.isFollowing ? 'following' : ''}" onclick="event.stopPropagation();toggleFollow('${escapeHTML(u.username)}')">${u.isFollowing ? 'Вы подписаны' : 'Подписаться'}</button>
+  </div>`;
+}
+
+async function loadSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  if (!sidebar) return;
+  try {
+    const { users } = await api('/users');
+    const list = users.slice(0, 5);
+    sidebar.innerHTML = `
+      <div class="user-card" onclick="goMyProfile()">
+        ${avatarHTML(state.user.name, 56, state.user.avatar)}
+        <div>
+          <div class="name">${nameWithBadge(state.user.name, state.user.verified)}</div>
+          <div class="handle">@${escapeHTML(state.user.username)}</div>
+        </div>
+      </div>
+      <div class="suggest-title">Рекомендации</div>
+      ${list.map(u => `
+        <div class="suggest-item" onclick="goUser('${escapeHTML(u.username)}')">
+          ${avatarWithStatus(u.name, 36, u.avatar, u.online)}
+          <div class="info">
+            <div class="name">${nameWithBadge(u.name, u.verified)}</div>
+            <div class="handle">@${escapeHTML(u.username)}</div>
+          </div>
+          <button class="follow-btn ${u.isFollowing ? 'following' : ''}" onclick="event.stopPropagation();toggleFollow('${escapeHTML(u.username)}')">${u.isFollowing ? 'Вы подписаны' : 'Подписаться'}</button>
+        </div>`).join('')}
+      <div style="margin-top:28px;font-size:12px;color:var(--muted);line-height:1.6">
+        Novi — учебная соцсеть. Все данные хранятся на сервере.
+      </div>`;
+  } catch {}
+}
+
+// ===== Post rendering =====
+function renderPost(p) {
+  return `<article class="post" data-id="${p.id}">
+    <div class="post-header" onclick="goUser('${escapeHTML(p.username)}')">
+      ${avatarWithStatus(p.author, 38, p.authorAvatar, false)}
+      <div>
+        <div class="name">${nameWithBadge(p.author, p.authorVerified)}</div>
+        <div class="time">${timeAgo(p.time)}</div>
+      </div>
+    </div>
+    ${p.image ? `<div class="post-image-wrap" ondblclick="doubleTapLike('${p.id}')"><img class="post-image" src="${escapeHTML(p.image)}" alt="" onerror="this.style.display='none'"></div>` : ''}
+    <div class="post-actions">
+      <button class="icon-btn ${p.liked ? 'liked' : ''}" onclick="toggleLike('${p.id}')" aria-label="Нравится">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="${p.liked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+      </button>
+      <button class="icon-btn" onclick="focusComment('${p.id}')" aria-label="Комментарий">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+      </button>
+      <button class="icon-btn ${p.saved ? 'saved' : ''}" onclick="toggleSave('${p.id}')" style="margin-left:auto" aria-label="Сохранить">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="${p.saved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+      </button>
+    </div>
+    <div class="post-body">
+      <div class="post-likes">${p.likes} ${pluralLikes(p.likes)}</div>
+      ${p.text ? `<div class="post-text"><b>${nameWithBadge(p.author, p.authorVerified)}</b>${parseTextWithTags(p.text)}</div>` : ''}
+      ${p.comments.length ? `<div class="comments-wrapper"><div class="comments">${p.comments.map(c => `<div class="comment"><b>${escapeHTML(c.author)}</b>${parseTextWithTags(c.text)}</div>`).join('')}</div></div>` : ''}
+      <div class="comment-form">
+        <input id="comment-${p.id}" placeholder="Добавить комментарий..." onkeydown="if(event.key==='Enter')addComment('${p.id}')" autocomplete="off">
+        <button onclick="addComment('${p.id}')">Отправить</button>
+      </div>
+    </div>
+  </article>`;
+}
+
+async function toggleLike(id) {
+  try {
+    const { liked, likes } = await api(`/posts/${id}/like`, { method: 'POST' });
+    const p = state.posts.find(x => x.id == id);
+    if (p) { p.liked = liked; p.likes = likes; }
+    document.querySelectorAll(`.post[data-id="${id}"]`).forEach(el => {
+      const btn = el.querySelector('.post-actions .icon-btn');
+      if (btn) {
+        btn.classList.toggle('liked', liked);
+        btn.querySelector('svg').setAttribute('fill', liked ? 'currentColor' : 'none');
+      }
+      const likesEl = el.querySelector('.post-likes');
+      if (likesEl) likesEl.textContent = `${likes} ${pluralLikes(likes)}`;
+    });
+  } catch (e) { console.error(e); }
+}
+async function doubleTapLike(id) {
+  const p = state.posts.find(x => x.id == id);
+  if (p && p.liked) return;
+  await toggleLike(id);
+  document.querySelectorAll(`.post[data-id="${id}"] .post-image-wrap`).forEach(el => {
+    const heart = document.createElement('div');
+    heart.className = 'heart-burst';
+    heart.innerHTML = `<svg viewBox="0 0 24 24" width="100" height="100" fill="#ff3040"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
+    el.appendChild(heart);
+    setTimeout(() => heart.remove(), 900);
+  });
+}
+async function toggleSave(id) {
+  try {
+    const { saved } = await api(`/posts/${id}/save`, { method: 'POST' });
+    const p = state.posts.find(x => x.id == id);
+    if (p) p.saved = saved;
+    document.querySelectorAll(`.post[data-id="${id}"]`).forEach(el => {
+      const btn = el.querySelector('.post-actions .icon-btn[aria-label="Сохранить"]');
+      if (btn) { btn.classList.toggle('saved', saved); btn.querySelector('svg').setAttribute('fill', saved ? 'currentColor' : 'none'); }
+    });
+  } catch (e) { console.error(e); }
+}
+function focusComment(id) { document.getElementById('comment-' + id)?.focus(); }
+async function addComment(id) {
+  const inp = document.getElementById('comment-' + id);
+  const text = (inp?.value || '').trim();
+  if (!text) return;
+  try {
+    const { post } = await api(`/posts/${id}/comments`, { method: 'POST', body: { text } });
+    const p = state.posts.find(x => x.id == id);
+    if (p) Object.assign(p, post);
+    document.querySelectorAll(`.post[data-id="${id}"]`).forEach(el => {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = renderPost(post);
+      el.replaceWith(tmp.firstElementChild);
+    });
+  } catch (e) { alert(e.message); }
+}
+
+async function toggleFollow(username) {
+  try {
+    const { following, followersCount } = await api(`/users/${username}/follow`, { method: 'POST' });
+    document.querySelectorAll('.follow-btn').forEach(btn => {
+      const parent = btn.closest('[onclick*="' + username + '"]');
+      if (parent) {
+        btn.textContent = following ? 'Вы подписаны' : 'Подписаться';
+        btn.classList.toggle('following', following);
+      }
+    });
+    state.searchUsers.forEach(u => { if (u.username === username) u.isFollowing = following; });
+    const route = parseRoute();
+    if (route.name === 'profile' && route.username === username) {
+      loadProfile(username);
+    }
+  } catch (e) { alert(e.message); }
+}
+
+// ===== Search =====
+function onSearch(val) {
+  state.search = val;
+  clearTimeout(state.searchTimer);
+  state.searchTimer = setTimeout(async () => {
+    const route = parseRoute();
+    if (route.name !== 'feed') { goHome(); return; }
+    if (val.trim()) {
+      try {
+        const { users } = await api('/users?q=' + encodeURIComponent(val.trim()));
+        state.searchUsers = users;
+      } catch { state.searchUsers = []; }
+    } else {
+      state.searchUsers = [];
+    }
+    loadFeed();
+  }, 200);
+}
+
+// ===== Profile =====
+async function loadProfile(username) {
+  const body = document.getElementById('app-body');
+  if (!body) return;
+  body.innerHTML = '<div class="spinner">Загрузка...</div>';
+  try {
+    const data = await api(`/users/${encodeURIComponent(username)}`);
+    state.profileData = data;
+    body.innerHTML = renderProfilePage(data);
+  } catch (e) {
+    body.innerHTML = `<div class="empty">Пользователь не найден</div>`;
+  }
+}
+function renderProfilePage(data) {
+  const { user, posts, savedPosts, isOwn } = data;
+  let tabContent;
+  if (state.profileTab === 'saved' && isOwn) {
+    tabContent = `<div class="profile-grid">${savedPosts.length ? savedPosts.map(p => `
+      <div class="profile-post" style="background:${gradientFor(p.author)}">
+        ${p.image ? `<img src="${escapeHTML(p.image)}" alt="" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none'">` : `<div class="profile-post-text">${escapeHTML((p.text || '').slice(0, 120))}</div>`}
+      </div>`).join('') : `<div class="profile-empty">Нет сохранённых публикаций</div>`}</div>`;
+  } else if (state.profileTab === 'about') {
+    tabContent = `<div class="profile-about">
+      <div class="profile-about-row"><span class="label">Имя</span><span class="value">${escapeHTML(user.name)}</span></div>
+      <div class="profile-about-row"><span class="label">Имя пользователя</span><span class="value">@${escapeHTML(user.username)}</span></div>
+      <div class="profile-about-row"><span class="label">О себе</span><span class="value">${user.bio ? escapeHTML(user.bio) : '—'}</span></div>
+      <div class="profile-about-row"><span class="label">Публикации</span><span class="value">${user.postsCount}</span></div>
+      <div class="profile-about-row"><span class="label">Подписчики</span><span class="value">${user.followersCount}</span></div>
+      <div class="profile-about-row"><span class="label">Подписки</span><span class="value">${user.followingCount}</span></div>
+      ${user.joined ? `<div class="profile-about-row"><span class="label">Дата регистрации</span><span class="value">${new Date(user.joined).toLocaleDateString('ru-RU')}</span></div>` : ''}
+    </div>`;
+  } else {
+    tabContent = `<div class="profile-grid">${posts.length ? posts.map(p => `
+      <div class="profile-post" style="background:${gradientFor(p.author)}">
+        ${p.image ? `<img src="${escapeHTML(p.image)}" alt="" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none'">` : `<div class="profile-post-text">${escapeHTML((p.text || '').slice(0, 120))}</div>`}
+      </div>`).join('') : `<div class="profile-empty">Пока нет публикаций</div>`}</div>`;
+  }
+  return `<main class="profile-page"><div class="profile-container">
+    <div class="profile-top">
+      ${avatarWithStatus(user.name, 120, user.avatar, user.online)}
+      <div class="profile-info">
+        <div class="profile-name-row">
+          <h1 class="profile-name">${nameWithBadge(user.name, user.verified)}</h1>
+          ${isOwn
+            ? `<button class="btn btn-secondary" onclick="goSettings()">Настройки</button>`
+            : `<button class="btn ${user.isFollowing ? 'btn-secondary' : ''}" onclick="toggleFollow('${escapeHTML(user.username)}')">${user.isFollowing ? 'Вы подписаны' : 'Подписаться'}</button>`}
+        </div>
+        <div class="profile-username">@${escapeHTML(user.username)}</div>
+        <div class="profile-stats">
+          <span><b>${user.postsCount}</b>постов</span>
+          <span><b>${user.followersCount}</b>подписчиков</span>
+          <span><b>${user.followingCount}</b>подписок</span>
+        </div>
+        ${user.bio ? `<div class="profile-bio">${escapeHTML(user.bio)}</div>` : ''}
+      </div>
+    </div>
+    <div class="profile-tabs">
+      <button class="profile-tab ${state.profileTab === 'posts' ? 'active' : ''}" onclick="setProfileTab('posts')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        Публикации
+      </button>
+      ${isOwn ? `<button class="profile-tab ${state.profileTab === 'saved' ? 'active' : ''}" onclick="setProfileTab('saved')">
+        <svg viewBox="0 0 24 24" fill="${state.profileTab === 'saved' ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        Закладки
+      </button>` : ''}
+      <button class="profile-tab ${state.profileTab === 'about' ? 'active' : ''}" onclick="setProfileTab('about')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+        О профиле
+      </button>
+    </div>
+    <div>${tabContent}</div>
+  </div></main>`;
+}
+function setProfileTab(tab) {
+  if (state.profileTab === tab) return;
+  state.profileTab = tab;
+  const route = parseRoute();
+  if (route.name === 'profile') loadProfile(route.username);
+}
+
+// ===== Settings =====
+function renderSettingsPage() {
+  const isLight = state.theme !== 'dark';
+  const u = state.user;
+  return `<main class="settings-page"><div class="settings-container">
+    <button class="back-btn" onclick="goHome()">← Назад</button>
+    <h1>Настройки</h1>
+    <section class="settings-section">
+      <h2>Аватар</h2>
+      <div class="avatar-settings">
+        <div class="avatar-preview">${avatarHTML(u.name, 100, u.avatar)}</div>
+        <div class="avatar-actions">
+          <input type="file" id="avatarInput" accept="image/*" style="display:none" onchange="handleAvatarUpload(event)">
+          <button type="button" class="btn" onclick="document.getElementById('avatarInput').click()">Загрузить фото</button>
+          ${u.avatar ? `<button type="button" class="btn btn-secondary" onclick="removeAvatar()">Удалить</button>` : ''}
+          <div class="avatar-hint">JPG/PNG, до 5 МБ</div>
+        </div>
+      </div>
+    </section>
+    <section class="settings-section">
+      <h2>Оформление</h2>
+      <label>Тема</label>
+      <div class="theme-switch">
+        <button type="button" class="theme-option ${isLight ? 'active' : ''}" data-theme="light" onclick="setTheme('light')">☀️ Светлая</button>
+        <button type="button" class="theme-option ${!isLight ? 'active' : ''}" data-theme="dark" onclick="setTheme('dark')">🌙 Тёмная</button>
+      </div>
+    </section>
+    <section class="settings-section">
+      <h2>Профиль</h2>
+      <label>Имя</label>
+      <input id="setName" value="${escapeHTML(u.name)}" maxlength="30">
+      <label>О себе</label>
+      <textarea id="setBio" maxlength="150">${escapeHTML(u.bio || '')}</textarea>
+      <button type="button" class="btn" onclick="saveProfileChanges()">Сохранить</button>
+      <div id="profileMsg" class="save-msg"></div>
+    </section>
+    <section class="settings-section">
+      <h2>Смена пароля</h2>
+      <label>Текущий пароль</label>
+      <input id="oldPass" type="password" autocomplete="current-password">
+      <label>Новый пароль</label>
+      <input id="newPass" type="password" autocomplete="new-password">
+      <label>Повторите пароль</label>
+      <input id="newPass2" type="password" autocomplete="new-password">
+      <button type="button" class="btn" onclick="changePassword()">Сменить пароль</button>
+      <div id="passMsg" class="save-msg"></div>
+    </section>
+    <section class="settings-section">
+      <h2>Аккаунт</h2>
+      <button type="button" class="btn btn-secondary" style="width:100%" onclick="logout()">Выйти из аккаунта</button>
+    </section>
+  </div></main>`;
+}
+async function handleAvatarUpload(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) { alert('Максимум 5 МБ'); return; }
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = async () => {
+      try {
+        const SIZE = 220;
+        const c = document.createElement('canvas');
+        c.width = c.height = SIZE;
+        const s = Math.min(img.width, img.height);
+        c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, SIZE, SIZE);
+        const dataUrl = c.toDataURL('image/jpeg', 0.85);
+        const { user } = await api('/users/me', { method: 'PUT', body: { avatar: dataUrl } });
+        state.user = user;
+        render();
+      } catch (err) { alert(err.message); }
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+async function removeAvatar() {
+  try {
+    const { user } = await api('/users/me', { method: 'PUT', body: { avatar: null } });
+    state.user = user; render();
+  } catch (e) { alert(e.message); }
+}
+async function saveProfileChanges() {
+  const name = (document.getElementById('setName')?.value || '').trim();
+  const bio = (document.getElementById('setBio')?.value || '').trim();
+  const msg = document.getElementById('profileMsg');
+  try {
+    const { user } = await api('/users/me', { method: 'PUT', body: { name, bio } });
+    state.user = user;
+    msg.textContent = '✓ Сохранено'; msg.className = 'save-msg show ok';
+    setTimeout(() => { msg.className = 'save-msg'; }, 2000);
+  } catch (e) {
+    msg.textContent = e.message; msg.className = 'save-msg show err';
+  }
+}
+async function changePassword() {
+  const oldPassword = document.getElementById('oldPass')?.value || '';
+  const newPassword = document.getElementById('newPass')?.value || '';
+  const newPassword2 = document.getElementById('newPass2')?.value || '';
+  const msg = document.getElementById('passMsg');
+  if (newPassword !== newPassword2) { msg.textContent = 'Пароли не совпадают'; msg.className = 'save-msg show err'; return; }
+  try {
+    await api('/users/me/password', { method: 'POST', body: { oldPassword, newPassword } });
+    msg.textContent = '✓ Пароль изменён'; msg.className = 'save-msg show ok';
+    ['oldPass', 'newPass', 'newPass2'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  } catch (e) { msg.textContent = e.message; msg.className = 'save-msg show err'; }
+}
+async function logout() {
+  try {
+    await api('/auth/logout', { method: 'POST' });
+    state.user = null; state.posts = []; state.searchUsers = [];
+    state.currentTab = 'feed'; state.search = ''; state.activeTag = null;
+    state.authMode = 'login';
+    location.hash = '';
+    render();
+  } catch (e) { alert(e.message); }
+}
+
+// ===== Create Post =====
+function openCreate() {
+  state.pendingImage = null;
+  document.getElementById('modal-root').innerHTML = `
+    <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+      <div class="modal">
+        <div class="modal-header"><h3>Новый пост</h3><button class="icon-btn" onclick="closeModal()">✕</button></div>
+        <div class="modal-body">
+          <textarea id="newText" placeholder="Что нового? Используйте #хештеги"></textarea>
+          <input type="url" id="newImage" placeholder="URL изображения (необязательно)">
+          <div class="upload-divider">или</div>
+          <input type="file" id="newImageFile" accept="image/*" style="display:none" onchange="handlePostImageUpload(event)">
+          <button type="button" class="btn btn-secondary" style="width:100%" onclick="document.getElementById('newImageFile').click()">📷 Загрузить с компьютера</button>
+          <div id="postImagePreview"></div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
+            <button type="button" class="btn btn-secondary" onclick="closeModal()">Отмена</button>
+            <button type="button" class="btn" onclick="publishPost()">Опубликовать</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  document.getElementById('newText')?.focus();
+}
+function closeModal() { document.getElementById('modal-root').innerHTML = ''; state.pendingImage = null; }
+async function handlePostImageUpload(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  if (file.size > 10 * 1024 * 1024) { alert('Максимум 10 МБ'); return; }
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const MAX = 1080;
+      const ratio = Math.min(MAX / img.width, MAX / img.height, 1);
+      const c = document.createElement('canvas');
+      c.width = img.width * ratio; c.height = img.height * ratio;
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      state.pendingImage = c.toDataURL('image/jpeg', 0.85);
+      document.getElementById('postImagePreview').innerHTML = `<div class="post-image-preview"><img src="${state.pendingImage}"><button class="preview-remove" onclick="clearPending()">✕</button></div>`;
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+function clearPending() { state.pendingImage = null; document.getElementById('postImagePreview').innerHTML = ''; document.getElementById('newImageFile').value = ''; }
+async function publishPost() {
+  const text = (document.getElementById('newText')?.value || '').trim();
+  const image = state.pendingImage || (document.getElementById('newImage')?.value || '').trim() || null;
+  if (!text && !image) return;
+  try {
+    await api('/posts', { method: 'POST', body: { text, image } });
+    closeModal();
+    state.currentTab = 'feed'; state.activeTag = null;
+    if (parseRoute().name !== 'feed') nav('/');
+    loadFeed();
+  } catch (e) { alert(e.message); }
+}
+
+// ===== Notifications =====
+async function loadNotifications() {
+  try {
+    const { notifications, unread } = await api('/notifications');
+    state.notifications = notifications;
+    state.unread = unread;
+    updateNotifBadge();
+  } catch {}
+}
+function updateNotifBadge() {
+  const b = document.getElementById('notif-badge');
+  if (!b) return;
+  b.textContent = state.unread > 99 ? '99+' : state.unread;
+  b.style.display = state.unread > 0 ? 'flex' : 'none';
+}
+async function openNotifications() {
+  closeNotifPanel();
+  await loadNotifications();
+  const panel = document.createElement('div');
+  panel.className = 'notif-panel';
+  panel.id = 'notif-panel';
+  panel.innerHTML = renderNotifContent();
+  document.body.appendChild(panel);
+  setTimeout(() => document.addEventListener('click', notifOutside), 10);
+}
+function renderNotifContent() {
+  const list = state.notifications;
+  const unread = list.filter(n => !n.read).length;
+  const header = `<div class="notif-header"><h3>Уведомления</h3>${unread > 0 ? `<button class="mark-read-btn" onclick="markAllRead()">Прочитать все</button>` : ''}</div>`;
+  if (!list.length) return header + `<div class="notif-empty">Пока нет уведомлений</div>`;
+  return header + `<div class="notif-list">${list.map(n => {
+    const av = n.fromUsername
+      ? avatarWithStatus(n.fromName, 40, n.fromAvatar, false)
+      : `<span class="avatar" style="width:40px;height:40px;background:var(--accent);font-size:18px">🔔</span>`;
+    return `<div class="notif-item ${n.read ? '' : 'unread'}" onclick="clickNotification(${n.id})">
+      ${av}
+      <div class="notif-text">${n.fromName ? `<b>${escapeHTML(n.fromName)}</b> ` : ''}${escapeHTML(n.text)}<div class="notif-time">${timeAgo(n.time)}</div></div>
+    </div>`;
+  }).join('')}</div>`;
+}
+function closeNotifPanel() { document.getElementById('notif-panel')?.remove(); document.removeEventListener('click', notifOutside); }
+function notifOutside(e) { if (!e.target.closest('.notif-panel') && !e.target.closest('[data-notif-toggle]')) closeNotifPanel(); }
+async function clickNotification(id) {
+  const n = state.notifications.find(x => x.id === id);
+  try { await api(`/notifications/${id}/read`, { method: 'POST' }); } catch {}
+  closeNotifPanel();
+  loadNotifications();
+  if (n?.fromUsername) goUser(n.fromUsername);
+}
+async function markAllRead() {
+  try { await api('/notifications/read-all', { method: 'POST' }); } catch {}
+  await loadNotifications();
+  const panel = document.getElementById('notif-panel');
+  if (panel) panel.innerHTML = renderNotifContent();
+}
+
+// ===== Init =====
+async function init() {
+  applyTheme();
+  try {
+    const { user } = await api('/auth/me');
+    if (user) {
+      state.user = user;
+      render();
+      loadNotifications();
+      setInterval(loadNotifications, 30000);
+    } else {
+      renderAuth();
+    }
+  } catch (e) {
+    renderAuth();
+  }
+}
+init();
+</script>
+</body>
+</html>
